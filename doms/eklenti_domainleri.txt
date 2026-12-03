@@ -42,7 +42,7 @@
 |KoreanTurk:https://www.koreanturk.net
 |KultFilmler:https://kultfilmler.net
 |NowTv:https://www.nowtv.com.tr
-|OnePaceTr:https://www.onepacetr.net
+|OnePaceTr:https://onepacetr.net
 |OpenAnime:https://openani.me
 |RareFilmm:https://rarefilmm.com
 |SeiCode:https://seiwatch.net
