@@ -69,4 +69,4 @@
 |YeniKaynak:https://www.yenikaynak.com
 |YesilCamTv:https://yesilcamtv.com.tr
 |YTS:https://yts.pw
-|YTSYedek:https://en.yts.lu
+|YTSYedek:https://www13.yts.lu
