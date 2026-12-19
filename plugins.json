@@ -386,7 +386,7 @@
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/FilmMakinesi.cs3",
     "status": 1,
-    "version": 79,
+    "version": 80,
     "name": "FilmMakinesi",
     "internalName": "FilmMakinesi",
     "authors": [
@@ -395,7 +395,7 @@
       "nikyokki"
     ],
     "description": "Film Makinesi, en yeni ve en güncel filmleri sitemizde full HD kalite farkı ile izleyebilirsiniz. HD film izle denildiğinde akla gelen en kaliteli film izleme sitesi. Kaynak açılamazsa eşleşen film için HDFilmCehennemi yedeğini kullanır.",
-    "fileSize": 108699,
+    "fileSize": 109304,
     "repositoryUrl": "https://github.com/aytzey/cs-kraptor",
     "language": "tr",
     "tvTypes": [
@@ -404,19 +404,19 @@
     ],
     "iconUrl": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://filmmakinesi.tv&size=128",
     "apiVersion": 1,
-    "fileHash": "sha256-144ec6c8662dd1c94f3caeb5b1bac4027e3829b54a4acb36ba16c34ca09db5f9"
+    "fileHash": "sha256-56536ceff0387d7e8416404baff73c0e4b77ff684eb2dd77619ce217c876f066"
   },
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/FilmModu.cs3",
     "status": 1,
-    "version": 45,
+    "version": 46,
     "name": "FilmModu",
     "internalName": "FilmModu",
     "authors": [
       "kraptor"
     ],
     "description": "Film modun geldiyse yüksek kalitede en yeni filmleri izle, 1080p izleyebileceğiniz reklamsiz film sitesi. Kaynak açılamazsa eşleşen film için HDFilmCehennemi yedeğini kullanır.",
-    "fileSize": 40650,
+    "fileSize": 41269,
     "repositoryUrl": "https://github.com/aytzey/cs-kraptor",
     "language": "tr",
     "tvTypes": [
@@ -424,7 +424,7 @@
     ],
     "iconUrl": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.filmmodu.one/&size=128",
     "apiVersion": 1,
-    "fileHash": "sha256-04cc761901ddcd8af5f84973cfe2ff25c405de9e5a598b15738857ee301064dd"
+    "fileHash": "sha256-cd0177d581c0489834bb4fd2e52e12569ff0702f05139c9a363ad0a8c5d698b4"
   },
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/FullHDFilmizlesene.cs3",
@@ -511,14 +511,14 @@
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/HDFilmizle.cs3",
     "status": 1,
-    "version": 29,
+    "version": 30,
     "name": "HDFilmizle",
     "internalName": "HDFilmizle",
     "authors": [
       "ByAyzen"
     ],
     "description": "En yeni ve popüler filmleri 1080p kalitesinde Türkçe dublaj altyazılı izle. Aksiyon, macera, komedi, dram ve daha fazlası film izle sayfamızda. Kaynak açılamazsa eşleşen film için HDFilmCehennemi yedeğini kullanır.",
-    "fileSize": 72226,
+    "fileSize": 72816,
     "repositoryUrl": "https://github.com/aytzey/cs-kraptor",
     "language": "tr",
     "tvTypes": [
@@ -526,7 +526,7 @@
     ],
     "iconUrl": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.hdfilmizle.life/rally-caps/&size=128",
     "apiVersion": 1,
-    "fileHash": "sha256-95596440350470b5ef3c848351bfb0b0f79a2973a994ab1115e5a3c619975e77"
+    "fileHash": "sha256-ed94235c9f7f1e535d75f550798246dca4238a0166c055782594e88bf04df017"
   },
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/InatBox.cs3",
@@ -1004,7 +1004,7 @@
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/UgurFilm.cs3",
     "status": 1,
-    "version": 39,
+    "version": 40,
     "name": "UgurFilm",
     "internalName": "UgurFilm",
     "authors": [
@@ -1017,7 +1017,7 @@
       "Movie"
     ],
     "apiVersion": 1,
-    "fileSize": 46904,
-    "fileHash": "sha256-9916e8b395264f0187ae25cf44dd295ba23e01f6ce154115e4aa3121934fb544"
+    "fileSize": 47561,
+    "fileHash": "sha256-fdae2698809342f6361f2fed47a112df78c904f019d0500ad4effc9cda6ce47f"
   }
 ]

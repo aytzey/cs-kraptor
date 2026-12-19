@@ -28,8 +28,9 @@ public final class BackupChecks {
         check(!MovieBackup.matches(metadata, "The Matrix", 1999, "tt0234215"), "IMDb mismatch must reject a result");
         check(MovieBackup.matches(metadata, "Matrix 1", 1999, "tt0133093"), "IMDb must allow a translated title");
         check(MovieBackup.metadata("https://example.test/#unrelated") == null, "unrelated fragments must be preserved");
-        check(!MovieBackup.sameOrigin("https://www.hdfilmcehennemi.nl:8443/movie"),"a different port must not be treated as the backup origin");
-        check(!MovieBackup.sameOrigin("https://user@www.hdfilmcehennemi.nl/movie"),"credentials must not be accepted in backup links");
+        check(MovieBackup.sameOrigin("https://www.hdfilmcehennemi.ws/movie"),"fresh installations should use the current domain");
+        check(!MovieBackup.sameOrigin("https://www.hdfilmcehennemi.ws:8443/movie"),"a different port must not be treated as the backup origin");
+        check(!MovieBackup.sameOrigin("https://user@www.hdfilmcehennemi.ws/movie"),"credentials must not be accepted in backup links");
 
         AtomicInteger emitted = new AtomicInteger();
         Function1 callback = value -> { emitted.incrementAndGet(); return null; };

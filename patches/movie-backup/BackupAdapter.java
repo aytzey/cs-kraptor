@@ -3,6 +3,9 @@ package com.kraptor;
 import com.lagradost.cloudstream3.HomePageList;
 import com.lagradost.cloudstream3.HomePageResponse;
 import com.lagradost.cloudstream3.MainAPI;
+import com.lagradost.cloudstream3.APIHolder;
+import com.lagradost.cloudstream3.MovieLoadResponse;
+import org.json.JSONObject;
 import com.lagradost.cloudstream3.MainPageRequest;
 import com.lagradost.cloudstream3.SearchResponse;
 import com.lagradost.cloudstream3.SearchResponseList;
@@ -53,18 +56,22 @@ public final class BackupAdapter {
         return recovery.apply(result);
     }
 
-    private static Object call(MainAPI provider, String name, Object[] arguments,
-            final Continuation completion, final Recovery recovery) throws Exception {
-        if (!allowed(provider)) return original(provider,name,arguments);
-        arguments[arguments.length-1]=new Continuation<Object>() {
+    private static Continuation<Object> then(final Continuation completion, final Recovery recovery) {
+        return new Continuation<Object>() {
             public CoroutineContext getContext() { return completion.getContext(); }
             public void resumeWith(Object result) {
                 Object completed;
                 try { completed=recover(result,completion,recovery); }
                 catch (Throwable e) { completed=ResultKt.createFailure(e); }
-                completion.resumeWith(completed);
+                if (completed!=IntrinsicsKt.getCOROUTINE_SUSPENDED()) completion.resumeWith(completed);
             }
         };
+    }
+
+    private static Object call(MainAPI provider, String name, Object[] arguments,
+            final Continuation completion, final Recovery recovery) throws Exception {
+        if (!allowed(provider)) return original(provider,name,arguments);
+        arguments[arguments.length-1]=then(completion,recovery);
         Object result;
         try { result=original(provider,name,arguments); }
         catch (CancellationException e) { throw e; }
@@ -106,9 +113,32 @@ public final class BackupAdapter {
         });
     }
 
+    static MainAPI installed() {
+        MainAPI api=APIHolder.INSTANCE.getApiFromNameNull("HDFilmCehennemi");
+        return api!=null && MovieBackup.sameOrigin(api.getMainUrl()) ? api : null;
+    }
+
+    static Object play(final MainAPI api, String page, final JSONObject wanted, final boolean casting,
+            final Function1 subtitles, final Function1 callback, final Continuation completion) throws Exception {
+        Recovery next=new Recovery() {
+            public Object apply(Object result) {
+                if (!(result instanceof MovieLoadResponse)) return false;
+                MovieLoadResponse movie=(MovieLoadResponse)result;
+                String imdb=movie.getSyncData()==null ? null : movie.getSyncData().get("imdb");
+                if (imdb==null || !imdb.matches("tt[0-9]{7,10}") || !MovieBackup.matches(wanted,
+                        movie.getName(),movie.getYear()==null ? 0 : movie.getYear(),imdb)) return false;
+                return api.loadLinks(movie.getDataUrl(),casting,subtitles,callback,completion);
+            }
+        };
+        Object result=api.load(page,then(completion,next));
+        return result==IntrinsicsKt.getCOROUTINE_SUSPENDED() ? result : recover(result,completion,next);
+    }
+
     public static Object load(MainAPI provider, String url, Continuation completion) throws Exception {
         if (allowed(provider) && MovieBackup.sameOrigin(url)) {
             JobKt.ensureActive(completion.getContext());
+            MainAPI api=installed();
+            if (api!=null && api!=provider) return api.load(url,completion);
             return MovieBackup.details(provider,url);
         }
         return original(provider,"loadOriginal",new Object[]{url,completion});
@@ -118,9 +148,9 @@ public final class BackupAdapter {
             Function1 callback, Continuation completion) throws Exception {
         if (!allowed(provider)) return original(provider,"linksOriginal",new Object[]{data,casting,subtitles,callback,completion});
         final Function1 checked=MovieBackup.wrap(data,subtitles,callback,completion);
-        if (MovieBackup.sameOrigin(data)) return MovieBackup.finish(checked);
+        if (MovieBackup.sameOrigin(data)) return MovieBackup.finish(checked,casting,completion);
         return call(provider,"linksOriginal",new Object[]{data,casting,subtitles,checked,completion},completion,new Recovery() {
-            public Object apply(Object result) { return MovieBackup.finish(checked); }
+            public Object apply(Object result) { return MovieBackup.finish(checked,casting,completion); }
         });
     }
 }

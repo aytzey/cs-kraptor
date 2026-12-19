@@ -1,50 +1,40 @@
-"""Update the four published adapters while preserving each provider's current client."""
+"""Refresh shared movie backup code while preserving each published HTTP client."""
 from pathlib import Path
+import runpy
+import shutil
 import sys
+import tempfile
 
-from build import build, replace
+from build import HERE, build, run
 
-BASE = "463d058437bf1f1d1ff4c5f7f2111f372612faff"
-VERSIONS = {"UgurFilm": 38, "FilmMakinesi": 78, "FilmModu": 44, "HDFilmizle": 28}
+BASE = "84cd144ce45429db344b3001c5ae32b619b44861"
+VERSIONS = {"FilmMakinesi": 79, "FilmModu": 45, "HDFilmizle": 29, "UgurFilm": 39}
 
 
-def movies(smali):
+def client(source):
+    start = source.index(".method private static declared-synchronized client()")
+    return source[start:source.index(".end method", start)]
+
+
+def refresh(smali):
     root = smali / "com/kraptor"
-    domain = ("https://www.hdfilmcehennemi.nl", "https://www.hdfilmcehennemi.ws")
-    replace(root / "HdfilmConfig.smali", [(*domain, 2)])
     backup = root / "MovieBackup.smali"
+    original = client(backup.read_text())
+    for prefix in ("MovieBackup", "BackupAdapter"):
+        for old in root.glob(prefix + "*.smali"):
+            old.unlink()
+        for new in helpers.glob(prefix + "*.smali"):
+            shutil.copyfile(new, root / new.name)
     source = backup.read_text()
-    start = source.index("    new-instance v0,", source.index(".method static home("))
-    end = source.index("    invoke-static {v0, v1}, Lorg/jsoup/Jsoup;->parse(", start)
-    assert "MovieBackup;->text(" in source[start:end]
-    replace(backup, [domain, (source[start:end], '''    const-string v0, "/load/page/1/home/"
-    invoke-static {v0}, Lcom/kraptor/MovieBackup;->json(Ljava/lang/String;)Lorg/json/JSONObject;
-    move-result-object v0
-    const-string v1, "html"
-    invoke-virtual {v0, v1}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v0
-    sget-object v1, Lcom/kraptor/MovieBackup;->origin:Ljava/lang/String;
-''')])
-
-    # Only explicitly selected backup cards reach this branch, after sameOrigin and ensureActive.
-    details = "    invoke-static {p0, p1}, Lcom/kraptor/MovieBackup;->details("
-    replace(root / "BackupAdapter.smali", [(details, '''    sget-object v0, Lcom/lagradost/cloudstream3/APIHolder;->INSTANCE:Lcom/lagradost/cloudstream3/APIHolder;
-    const-string v1, "HDFilmCehennemi"
-    invoke-virtual {v0, v1}, Lcom/lagradost/cloudstream3/APIHolder;->getApiFromNameNull(Ljava/lang/String;)Lcom/lagradost/cloudstream3/MainAPI;
-    move-result-object v0
-    if-eqz v0, :standalone
-    if-eq v0, p0, :standalone
-    invoke-virtual {v0}, Lcom/lagradost/cloudstream3/MainAPI;->getMainUrl()Ljava/lang/String;
-    move-result-object v1
-    invoke-static {v1}, Lcom/kraptor/MovieBackup;->sameOrigin(Ljava/lang/String;)Z
-    move-result v1
-    if-eqz v1, :standalone
-    invoke-virtual {v0, p1, p2}, Lcom/lagradost/cloudstream3/MainAPI;->load(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-    move-result-object v0
-    return-object v0
-    :standalone
-''' + details)])
+    backup.write_text(source.replace(client(source), original))
+    assert "->loadLinks(" in (root / "BackupAdapter$5.smali").read_text()
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).resolve(), BASE, [(name, version, movies) for name, version in VERSIONS.items()])
+    output = Path(sys.argv[1]).resolve()
+    with tempfile.TemporaryDirectory() as temp:
+        compiler = runpy.run_path(str(HERE.parent / "movie-backup/build.py"))
+        compiler["build"](output, Path(sys.argv[2]).resolve(), helpers_only=True)
+        run("baksmali", "d", str(output / "helpers.dex"), "-o", temp)
+        helpers = Path(temp) / "com/kraptor"
+        build(output, BASE, [(name, version, refresh) for name, version in VERSIONS.items()])

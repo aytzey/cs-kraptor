@@ -46,7 +46,7 @@ public final class MovieBackup {
     private static final String UA = "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0";
     private static final Pattern IMDB = Pattern.compile("tt[0-9]{7,10}");
     private static final Pattern RAPID = Pattern.compile("(?:rapidrame_id=|/rplayer/)([a-z0-9]{12})(?:[&/#?]|$)");
-    private static volatile String origin = "https://www.hdfilmcehennemi.nl";
+    private static volatile String origin = "https://www.hdfilmcehennemi.ws";
     private static OkHttpClient client;
 
     public static void setup(android.content.Context context) {
@@ -96,11 +96,15 @@ public final class MovieBackup {
     }
 
     public static boolean finish(Function1 callback) {
+        return Boolean.TRUE.equals(finish(callback,false,null));
+    }
+
+    static Object finish(Function1 callback, boolean casting, Continuation completion) {
         if (!(callback instanceof CheckedLinks)) return false;
         CheckedLinks links = (CheckedLinks)callback;
         links.active();
         if (links.hasLinks) return true;
-        try { return links.backup(); }
+        try { return links.backup(casting,completion); }
         catch (java.util.concurrent.CancellationException e) { throw e; }
         catch (Exception e) {
             Log.w("MovieBackup", "Backup failed: " + e.getClass().getSimpleName());
@@ -132,7 +136,7 @@ public final class MovieBackup {
             return Unit.INSTANCE;
         }
 
-        boolean backup() throws Exception {
+        Object backup(boolean casting, Continuation completion) throws Exception {
             if (metadata==null) return false;
             String imdb = metadata.optString("imdb");
             String title = metadata.optString("title").split(" - ", 2)[0];
@@ -152,6 +156,8 @@ public final class MovieBackup {
             if (candidates.size()!=1) return false;
             String page = candidates.keySet().iterator().next();
             active();
+            MainAPI api = completion==null ? null : BackupAdapter.installed();
+            if (api!=null) return BackupAdapter.play(api,page,metadata,casting,subtitles,callback,completion);
             Document film = Jsoup.parse(text(page,origin+"/"), page);
             Element idLink = film.selectFirst("a[href*=imdb.com/title/]");
             Matcher found = IMDB.matcher(idLink==null ? "" : idLink.attr("href"));
@@ -259,7 +265,7 @@ public final class MovieBackup {
     }
 
     static List<SearchResponse> home(MainAPI provider) throws Exception {
-        Document doc = Jsoup.parse(text(origin+"/",origin+"/"),origin);
+        Document doc = Jsoup.parse(json("/load/page/1/home/").getString("html"),origin);
         List<SearchResponse> results = new ArrayList<>();
         for (Element poster:doc.select("a.poster")) {
             SearchResponse item=entry(provider,poster);
