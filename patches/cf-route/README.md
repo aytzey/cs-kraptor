@@ -50,6 +50,21 @@ off-screen WebView with the embed URL as base, and `window.knAdres` / `window.kn
 link and subtitles. Other iframes still go to CloudStream's `loadExtractor`. The server's broken
 `{rapidrame_id}` URL template is stripped. HDFilmCehennemi 109.
 
+### HDFilmCehennemi 111, 2026-12-19
+
+The site moved from `.nl` to `.ws`. The domain list already follows that move, but
+`/video/` now mixes direct embeds with same-site redirects. For `/__hdc/c/`, inspect
+the first redirect and pass only an HTTPS Close embed on `hdfilmcehennemi.mobi` to
+the existing player. RapidRame's `/__hdc/r/` request uses the detail page's interceptor
+and follows the redirect to `/rplayer/`. Fixing Close alone left a 23 s wait for the
+other sources. Check both paths when a site's player changes.
+
+Android 15 emulator, CloudStream 4.9.1, live site. On v110, Evil Dead Burn loaded details
+but did not start within 47 s. On v111 the app selected RapidRame in 4.6 s, then played
+Close on manual selection (32.9 to 37.8 s). The Institute S1E1 advanced to 00:13.
+The build runs `HdfPlayerChecks` outside the packaged dex. Only HDFilmCehennemi and its
+catalog entry were selected from the two build outputs.
+
 ## Bundled WebView kernel (Android 10+)
 
 `WebViewKernel.java` gives devices with an outdated WebView (major < 130, or after the

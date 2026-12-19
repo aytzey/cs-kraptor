@@ -58,6 +58,11 @@ CLOSE_PLAYER = LOAD_EXTRACTOR.replace("Lcom/lagradost/cloudstream3/utils/Extract
 FIXES = [
     # HDFilmCehennemi's "Close" player now hides its stream behind a scripted POST; HdfPlayer runs it.
     ("HDFilmCehennemi", "com/kraptor/HDFilmCehennemi.smali", LOAD_EXTRACTOR, CLOSE_PLAYER),
+    # Rapidrame's /__hdc/r/ redirect is a site request too. Use the same session as the detail page.
+    ("HDFilmCehennemi", "com/kraptor/HDFilmCehennemiExtractor$getUrl$2.smali",
+     "    const/16 v33, 0x0\n\n    const/16 v34, 0x0\n\n    const/16 v35, 0x0\n\n    const/16 v37, 0xff8",
+     "    sget-object v33, Lcom/kraptor/CfSolver;->INTERCEPTOR:Lokhttp3/Interceptor;\n\n"
+     "    const/16 v34, 0x0\n\n    const/16 v35, 0x0\n\n    const/16 v37, 0xdf8"),
     # FilmMakinesi's closeload.<site> runs the same Close player; its bundled CloseLoadExtractor still waits
     # for jwplayer().setup(configs), which the page no longer calls. Both iframe loops go through HdfPlayer.
     ("FilmMakinesi", "com/byayzen/FilmMakinesi.smali", LOAD_EXTRACTOR, CLOSE_PLAYER, 2),
@@ -142,6 +147,10 @@ def solver_smali(work):
     run("java", "-cp", str(D8), "com.android.tools.r8.D8", "--release", "--min-api", "23",
         "--lib", str(ANDROID), "--classpath", str(OKHTTP), "--classpath", str(stubs),
         "--output", str(work), *map(str, sorted((classes / "com/kraptor").glob("*.class"))))
+    # Compile checks after D8 so they never enter either plugin.
+    classpath = f"{classes}:{ANDROID}:{OKHTTP}"
+    run("javac", "--release", "8", "-cp", classpath, "-d", str(classes), str(HERE / "HdfPlayerChecks.java"))
+    run("java", "-ea", "-cp", classpath, "com.kraptor.HdfPlayerChecks")
     smali = work / "solver-smali"
     run("baksmali", "d", str(work / "classes.dex"), "-o", str(smali))
     (work / "classes.dex").unlink()

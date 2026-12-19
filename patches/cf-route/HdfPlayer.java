@@ -28,6 +28,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import kotlin.coroutines.Continuation;
 import kotlin.jvm.functions.Function1;
 
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -42,7 +46,7 @@ import org.json.JSONObject;
 public final class HdfPlayer {
     private static final String TAG = "KraptorHdf";
     private static final String HDF = "hdfilmcehennemi.mobi";
-    private static final String HDF_SITE = "https://www.hdfilmcehennemi.nl/";
+    private static final String HDF_SITE = "https://www.hdfilmcehennemi.ws/";
     private static final String CLOSELOAD = "closeload.";
     private static final String EMBED = "/video/embed/";
     private static final long TIMEOUT_MS = 25_000L;
@@ -55,6 +59,15 @@ public final class HdfPlayer {
     /** Same signature as ExtractorApiKt.loadExtractor, which the plugins' loadLinks called here. */
     public static Object load(String url, String referer, Function1 subtitles, Function1 callback, Continuation completion) {
         String embed = url == null ? null : url.replace("{rapidrame_id}", "");
+        if (isCloseRedirect(embed, referer)) {
+            try {
+                embed = resolveClose(embed, referer);
+                if (embed == null) return Boolean.FALSE;
+            } catch (Exception error) {
+                Log.w(TAG, "Close redirect failed: " + error.getClass().getSimpleName());
+                return Boolean.FALSE;
+            }
+        }
         String mirror = mirror(embed);
         if (mirror != null) {
             try {
@@ -70,7 +83,23 @@ public final class HdfPlayer {
         } catch (Throwable error) {
             Log.w(TAG, "player failed: " + error);
         }
-        return ExtractorApiKt.loadExtractor(url, referer, subtitles, callback, completion);
+        return ExtractorApiKt.loadExtractor(embed, referer, subtitles, callback, completion);
+    }
+
+    static boolean isCloseRedirect(String url, String referer) {
+        return url != null && referer != null && url.startsWith(referer + "__hdc/c/")
+            && referer.matches("https://(?:www\\.)?hdfilmcehennemi\\.[a-z]{2,}/");
+    }
+
+    // Inspect just the site's redirect. The player needs its own origin and request headers.
+    private static String resolveClose(String url, String referer) throws Exception {
+        OkHttpClient client = new OkHttpClient.Builder().followRedirects(false)
+            .addInterceptor(CfSolver.INTERCEPTOR).build();
+        Request request = new Request.Builder().url(url).header("Referer", referer).build();
+        try (Response response = client.newCall(request).execute()) {
+            String target = response.header("Location");
+            return response.isRedirect() && isClose(target, HDF) ? target : null;
+        }
     }
 
     /**
@@ -90,7 +119,8 @@ public final class HdfPlayer {
             URI uri = URI.create(url);
             String name = uri.getHost();
             String path = uri.getPath();
-            if (!"https".equals(uri.getScheme()) || name == null || path == null || !path.startsWith(EMBED)) return false;
+            if (!"https".equals(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getPort() != -1
+                    || name == null || path == null || !path.startsWith(EMBED)) return false;
             return host.endsWith(".") ? name.startsWith(host) && name.length() > host.length() : name.equals(host);
         } catch (IllegalArgumentException | NullPointerException notUrl) {
             return false;
