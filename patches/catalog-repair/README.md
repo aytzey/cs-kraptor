@@ -70,3 +70,18 @@ and playback position to catch sample clips and empty streams.
 Uğur Film [announced its closure](https://t.me/ugurfilm/2257) on June 17,
 2026. Keep its catalog status at 0 unless the publisher resumes service.
 The catalog drops the obsolete backup descriptions for all four plugins.
+
+### FilmMakinesi 83
+
+Run `python3 patches/catalog-repair/film_start.py /tmp/film-start /path/to/jars`
+from the repository root. Only FilmMakinesi changes. CloudStream can call
+both `load` and `search` without a click. Keep those calls and the five home
+sections free of dialogs. Only the FilmMakinesi home error offers verification.
+Keep the original player path for an explicit Play action.
+
+On a fresh emulator, select FilmMakinesi as home. If the site asks for
+verification, check the button with the D-pad, press Back, then restart.
+No WebView should open by itself. Press the button again and check that
+Son Filmler loads once the site shows its catalog. Open the first film and
+check that playback advances. Repeat after a restart with a valid session.
+Recheck the home error panel and reload button IDs after CloudStream UI updates.
