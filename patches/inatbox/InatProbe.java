@@ -17,6 +17,29 @@ public class InatProbe {
             MovieProbe.coroutineContext=Class.forName("kotlin.coroutines.EmptyCoroutineContext").getField("INSTANCE").get(null);
             Object provider=Class.forName("com.keyiflerolsun.InatBoxBC").getConstructor().newInstance();
             List<?> pages=(List<?>)MovieProbe.get(provider,"getMainPage");
+            if (args[0].equals("menu")) {
+                Set<String> urls=new HashSet<>();
+                List<String> names=new ArrayList<>();
+                for (Object page:pages) {
+                    String url=(String)MovieProbe.get(page,"getData");
+                    if (!(url.startsWith("https://sprbox.top/CDN/001/SPR/v2/") ||
+                          url.startsWith("https://diziboxen.top/CDN/001/002/dizibox/v2/")) ||
+                            !urls.add(url)) throw new AssertionError("unexpected or duplicate menu URL");
+                    names.add((String)MovieProbe.get(page,"getName"));
+                }
+                if (names.size()!=23 || !names.subList(0,3).equals(Arrays.asList("Spor","Derbiler","Ulusal")) ||
+                        !urls.contains("https://sprbox.top/CDN/001/SPR/v2/spor_v3.php") ||
+                        !urls.contains("https://sprbox.top/CDN/001/SPR/v2/derbiler.php"))
+                    throw new AssertionError("incomplete menu");
+                System.out.println("INAT menu OK "+names.size());
+                System.exit(0);return;
+            }
+            if (args[0].equals("search")) {
+                List<?> found=(List<?>)MovieProbe.call(provider,"search",args[1]);
+                if(found.isEmpty())throw new AssertionError("empty search");
+                System.out.println("INAT search count="+found.size());
+                System.exit(0);return;
+            }
             if(args[0].equals("pages")) {
                 System.out.println("INAT pages="+pages.size());
                 for(Object page:pages)System.out.println("INAT page="+MovieProbe.get(page,"getName"));
