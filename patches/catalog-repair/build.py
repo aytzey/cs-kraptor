@@ -15,8 +15,8 @@ tools = runpy.run_path(str(HERE.parent / "series-playback/build.py"))
 run = tools["run"]
 
 
-def published(name):
-    return subprocess.check_output(["git", "-C", REPO, "show", BASE + ":" + name])
+def published(base, name):
+    return subprocess.check_output(["git", "-C", REPO, "show", base + ":" + name])
 
 
 def replace(path, changes):
@@ -132,14 +132,14 @@ def turkdizileri(smali):
     ])
 
 
-def build(output):
+def build(output, base, changes):
     output.mkdir(exist_ok=True, parents=True)
-    catalog = json.loads(published("plugins.json"))
-    for name, version, edit in [("DiziMom", 63, dizimom), ("Turkdizileri", 34, turkdizileri)]:
+    catalog = json.loads(published(base, "plugins.json"))
+    for name, version, edit in changes:
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             package = name + ".cs3"
-            (work / package).write_bytes(published(package))
+            (work / package).write_bytes(published(base, package))
             with zipfile.ZipFile(work / package) as archive:
                 entries = {key: archive.read(key) for key in archive.namelist()}
             dex = work / "classes.dex"
@@ -154,4 +154,4 @@ def build(output):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).resolve())
+    build(Path(sys.argv[1]).resolve(), BASE, [("DiziMom", 63, dizimom), ("Turkdizileri", 34, turkdizileri)])
