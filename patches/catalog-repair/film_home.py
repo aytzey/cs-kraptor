@@ -1,5 +1,6 @@
 """Restore native catalog and playback methods from the published plugins."""
 from pathlib import Path
+import json
 import runpy
 import re
 import shutil
@@ -94,11 +95,25 @@ def update(smali):
     native(smali)
 
 
+def movie_catalog(output):
+    path = output / "plugins.json"
+    catalog = json.loads(path.read_text())
+    suffix = " Kaynak açılamazsa eşleşen film için HDFilmCehennemi yedeğini kullanır."
+    for item in catalog:
+        if item["internalName"] in ("FilmModu", "FilmMakinesi", "HDFilmizle", "UgurFilm"):
+            item["description"] = item["description"].removesuffix(suffix)
+    # The publisher announced the closure at https://t.me/ugurfilm/2257.
+    ugur, = [item for item in catalog if item["internalName"] == "UgurFilm"]
+    ugur.update(status=0, description="Uğur Film 17 Haziran 2026'da kapandı.")
+    path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     output = Path(sys.argv[1]).resolve()
     changes = [("FilmMakinesi", 80, update), ("HDFilmCehennemi", 111, hdf),
                ("FilmModu", 46, native), ("HDFilmizle", 30, native), ("UgurFilm", 40, native)]
     build(output, BASE, changes)
+    movie_catalog(output)
     for name, _, _ in changes:
         with zipfile.ZipFile(output / (name + ".cs3")) as archive:
             dex = archive.read("classes.dex")

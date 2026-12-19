@@ -27,14 +27,14 @@ def replace(path, changes):
     path.write_text(source)
 
 
-def compile_helper(smali, name):
+def compile_helper(smali, name, *dependencies):
     work = smali.parent
     classes = work / "classes"
     stubs = HERE.parent / "animeler/stubs"
     jars = Path(sys.argv[2]).resolve()
     for file, digest in tools["JARS"].items():
         assert hashlib.sha256((jars / file).read_bytes()).hexdigest() == digest, file
-    classpath = ":".join([tools["ANDROID"]] + [str(jars / file) for file in tools["JARS"]])
+    classpath = ":".join([tools["ANDROID"]] + [str(jars / file) for file in tools["JARS"]] + list(map(str, dependencies)))
     run("javac", "--release", "8", "-nowarn", "-cp", classpath, "-d", str(classes),
         *map(str, (HERE.parent / "movie-backup/stubs").rglob("*.java")),
         *map(str, (HERE.parent / "movie-playback/stubs").rglob("*.java")),

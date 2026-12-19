@@ -32,7 +32,7 @@ and every alternate host were outside these checks.
 
 Run `python3 patches/catalog-repair/film_home.py /tmp/movies /path/to/jars`
 to build HDFilmCehennemi 112, FilmMakinesi 81, FilmModu 47, HDFilmizle 31
-and UgurFilm 41. Use this builder for the current release. The older
+and UgurFilm 41. For FilmMakinesi 82, use the command below. The older
 movie-backup and hdf-detail builders contain cross-provider paths.
 
 Keep every lookup and player on the selected provider. The builder restores
@@ -49,9 +49,24 @@ three previews. Check the first detail and Play after a cold launch.
 Measure until posters appear and then until playback advances. Repeated
 selections within a minute can still queue.
 
-FilmMakinesi's Model Citizen returned an empty player URL and only a
-YouTube trailer. In a separate Android diagnostic, the site's player
-frame returned HTTP 403. Discard that experimental renderer. The release
-keeps native links and reuses the selected detail for one minute. Menu
-loading and film playback are independent checks. UgurFilm reset the
-connection. Neither failure should trigger a search on another provider.
+### FilmMakinesi 82
+
+Run `python3 patches/catalog-repair/film_player.py /tmp/player /path/to/jars`
+from the repository root. The builder reads the published version 81,
+checks both call sites, and replaces only FilmMakinesi in the catalog.
+
+When the player iframe is empty, navigate to the selected film in WebView.
+Replaying cached markup with loadDataWithBaseURL left the player empty
+even when the frame returned HTTP 200. Read the live player and tabs once
+the page fills them. A trailer link is outside the player. Both the movie
+page and the Close embed need the provider's HTTP client for template
+scripts because WebView received HTML for jQuery.
+
+Check with only FilmMakinesi installed. Model Citizen played in Close at
+1920×1080 and resumed past minute 26 of 93. Akbaba Kahramanlar Efsanesi
+played through the site's RapidRame for 15 seconds. Check the duration
+and playback position to catch sample clips and empty streams.
+
+Uğur Film [announced its closure](https://t.me/ugurfilm/2257) on June 17,
+2026. Keep its catalog status at 0 unless the publisher resumes service.
+The catalog drops the obsolete backup descriptions for all four plugins.
