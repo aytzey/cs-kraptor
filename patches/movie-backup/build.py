@@ -64,7 +64,7 @@ def adapter(path, directory, package, name):
     path.write_text(text)
 
 
-def build(output, jars, helpers_only=False):
+def build(output, jars):
     for name, digest in JARS.items():
         if hashlib.sha256((jars/name).read_bytes()).hexdigest()!=digest:
             raise ValueError("Unexpected compile-only library: "+name)
@@ -91,8 +91,6 @@ def build(output, jars, helpers_only=False):
         run(D8, "--min-api", "23", "--lib", ANDROID, "--classpath", str(classes), "--output", str(tests),
             *map(str,sorted((classes/"com/kraptor").glob("*Checks*.class"))))
         shutil.copyfile(tests/"classes.dex", output/"backup-checks.dex")
-        if helpers_only:
-            return
 
         catalog = json.loads(subprocess.check_output(["git", "-C", str(REPO), "show", BASE+":plugins.json"]))
         for name, package in PACKAGES.items():

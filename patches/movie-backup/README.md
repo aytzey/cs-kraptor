@@ -1,5 +1,8 @@
 # Movie source recovery
 
+Historical build only. Current releases remove these adapters. Use
+[`catalog-repair/film_home.py`](../catalog-repair/README.md) to preserve provider isolation.
+
 FilmModu 43, HDFilmizle 27, FilmMakinesi 72, WFilmizle 25 and UgurFilm 37 keep their installed plugin identities. Working original catalogs and non-HLS streams pass through. HLS links are checked through a media segment; an unavailable source falls back to HDFilmCehennemi. Search results, details and player links identify the backup source.
 
 Playback matches the supplied IMDb ID. When the original provider has no ID, it requires one exact title/year result and verifies that the destination has an IMDb ID. Ambiguous matches fail without choosing a film. Package signature checks and coroutine cancellation remain active.

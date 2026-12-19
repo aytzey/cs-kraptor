@@ -20,6 +20,7 @@ import com.lagradost.cloudstream3.CommonActivity;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -59,17 +60,28 @@ public final class CfSolver {
     };
 
     /**
-     * INTERCEPTOR plus at most one request per PACE_MS to each host. FilmMakinesi blocks an IP for ten
-     * minutes (429 "Biraz yavaşlayalım", Retry-After 600) at about a dozen app page requests a minute (2, 3
-     * and 5 s gaps all tripped it at the 12th; 8 s held). Its home page used to fire 14 at once.
+     * Allow five home sections, three automatic previews and two interactive requests per minute.
+     * CloudStream waits for every section before showing any of them.
      * PACED is for what the user opened (search, details, links); PACED_HOME (home sections) waits while
      * any PACED request is queued.
      */
     public static final Interceptor PACED = paced(true);
     public static final Interceptor PACED_HOME = paced(false);
-    static final long PACE_MS = 8_000L;
-    /** host -> {time of its last request, PACED requests waiting} */
-    private static final Map<String, long[]> LANES = new HashMap<>();
+    private static final Map<String, Lane> LANES = new HashMap<>();
+
+    static final class Lane {
+        private final ArrayDeque<Long> starts = new ArrayDeque<>();
+        int waitingUsers;
+
+        long reserve(long now, boolean user) {
+            while (!starts.isEmpty() && starts.getFirst() <= now - 60_000L) starts.removeFirst();
+            if (!user && waitingUsers > 0) return 100L;
+            if (starts.size() >= 10) return starts.getFirst() + 60_000L - now;
+            if (!starts.isEmpty() && now < starts.getLast() + 1_000L) return starts.getLast() + 1_000L - now;
+            starts.addLast(now);
+            return 0;
+        }
+    }
 
     private static Interceptor paced(final boolean user) {
         return new Interceptor() {
@@ -81,32 +93,26 @@ public final class CfSolver {
     }
 
     static void pace(String host, boolean user) throws IOException {
-        long[] lane;
+        Lane lane;
         synchronized (LANES) {
             lane = LANES.get(host);
-            if (lane == null) { lane = new long[]{Long.MIN_VALUE / 2, 0}; LANES.put(host, lane); }
-            if (user) lane[1]++;
+            if (lane == null) { lane = new Lane(); LANES.put(host, lane); }
+            if (user) lane.waitingUsers++;
         }
-        boolean waiting = user;
         try {
             while (true) {
                 long wait;
                 synchronized (LANES) {
-                    long now = SystemClock.elapsedRealtime();
-                    wait = lane[0] + PACE_MS - now;
-                    if (wait <= 0 && (user || lane[1] == 0)) {
-                        lane[0] = now;
-                        if (waiting) { lane[1]--; waiting = false; }
-                        return;
-                    }
+                    wait = lane.reserve(SystemClock.elapsedRealtime(), user);
+                    if (wait == 0) return;
                 }
-                Thread.sleep(Math.max(wait, 100L));
+                Thread.sleep(wait);
             }
         } catch (InterruptedException cancelled) {
             Thread.currentThread().interrupt();
             throw new InterruptedIOException("cancelled while pacing " + host);
         } finally {
-            if (waiting) synchronized (LANES) { lane[1]--; }
+            if (user) synchronized (LANES) { lane.waitingUsers--; }
         }
     }
 

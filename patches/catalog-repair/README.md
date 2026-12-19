@@ -28,24 +28,30 @@ For each example, check the HLS playlist and first media segment. Show TV
 and TV8 list the videos visible on the program page. Older archive pages
 and every alternate host were outside these checks.
 
-## Movie backup cards
+## Native movie providers
 
-`python3 patches/catalog-repair/movies.py /tmp/movie-build /path/to/jars`
-uses a pinned revision with the current domain defaults. It updates the shared
-adapter in UgurFilm, FilmMakinesi, FilmModu and HDFilmizle. Test home and
-search with a fresh domain cache. An unavailable catalog should show
-21 labeled backup cards from the provider's JSON feed. A search for
-Matrix returned five results. Existing original results still take priority.
+Run `python3 patches/catalog-repair/film_home.py /tmp/movies /path/to/jars`
+to build HDFilmCehennemi 112, FilmMakinesi 81, FilmModu 47, HDFilmizle 31
+and UgurFilm 41. Use this builder for the current release. The older
+movie-backup and hdf-detail builders contain cross-provider paths.
 
-In CloudStream 4.9.1, install HDFilmCehennemi 111 and UgurFilm 40. Select
-Evil Dead Burn under UgurFilm. The backup detail should open under
-HDFilmCehennemi and Play Movie should advance on RapidRame. The independent
-app_process probe has no registered provider or Activity, so a successful
-search there cannot confirm playback. A missing or different-origin provider
-keeps the old standalone detail path, which may fail at site verification.
-For an original movie with no usable links, the installed provider handles
-the unique match after the adapter verifies its identity. FilmMakinesi 80
-played Evil Dead Burn for 21 seconds this way. Run BackupChecks and
-AdapterChecks from backup-checks.dex with the app and plugin on the Android
-classpath. They cover identity mismatches, cancellation, working originals
-and suspended detail and player calls.
+Keep every lookup and player on the selected provider. The builder restores
+the four providers' original coroutine entry points, removes their backup
+adapters and prevents HDFilmCehennemi from looking up a peer after a 403.
+Old peer episode identifiers fail closed. Never infer provider success
+from a different extension playing the same title.
+
+Test in CloudStream with only one plugin installed. Open Yeni Eklenen
+Filmler in HDFilmCehennemi and select the first poster. Akbaba Kahramanlar
+Efsanesi played through RapidRame at 1920×1080 for 10 seconds on Android 15.
+FilmMakinesi requests five sections and CloudStream automatically loads
+three previews. Check the first detail and Play after a cold launch.
+Measure until posters appear and then until playback advances. Repeated
+selections within a minute can still queue.
+
+FilmMakinesi's Model Citizen returned an empty player URL and only a
+YouTube trailer. In a separate Android diagnostic, the site's player
+frame returned HTTP 403. Discard that experimental renderer. The release
+keeps native links and reuses the selected detail for one minute. Menu
+loading and film playback are independent checks. UgurFilm reset the
+connection. Neither failure should trigger a search on another provider.

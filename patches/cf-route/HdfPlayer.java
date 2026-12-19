@@ -39,15 +39,13 @@ import org.json.JSONObject;
  * HDFilmCehennemi's "Close" player (hdfilmcehennemi.mobi/video/embed/...) no longer embeds its stream URL: the
  * page posts a fingerprint to .../kn/ and decodes the answer in obfuscated JavaScript, then calls
  * window.knKur(url, tracks). The page runs in an off-screen WebView and the result is read from window.knAdres.
- * FilmMakinesi's closeload.<site> embeds go to the same id on hdfilmcehennemi.mobi (see mirror()) and never to
- * its bundled CloseLoadExtractor, which only finds the page's 90 s decoy ("videosamplemp4") that CloudStream
- * then plays first. Every other iframe still goes to CloudStream's loadExtractor.
+ * FilmMakinesi keeps its own Close host and skips the old sample-only extractor.
  */
 public final class HdfPlayer {
     private static final String TAG = "KraptorHdf";
     private static final String HDF = "hdfilmcehennemi.mobi";
     private static final String HDF_SITE = "https://www.hdfilmcehennemi.ws/";
-    private static final String CLOSELOAD = "closeload.";
+    private static final String CLOSELOAD = "closeload.filmmakinesi.to";
     private static final String EMBED = "/video/embed/";
     private static final long TIMEOUT_MS = 25_000L;
     // Some pages define window.knAdres empty up front and fill it once the /kn/ answer is decoded.
@@ -68,10 +66,9 @@ public final class HdfPlayer {
                 return Boolean.FALSE;
             }
         }
-        String mirror = mirror(embed);
-        if (mirror != null) {
+        if (isClose(embed, CLOSELOAD)) {
             try {
-                if (Boolean.TRUE.equals(extract(mirror, "FilmMakinesi", subtitles, callback))) return Boolean.TRUE;
+                if (Boolean.TRUE.equals(extract(embed, "FilmMakinesi", subtitles, callback))) return Boolean.TRUE;
             } catch (Throwable error) {
                 Log.w(TAG, "player failed: " + error);
             }
@@ -102,18 +99,7 @@ public final class HdfPlayer {
         }
     }
 
-    /**
-     * FilmMakinesi's closeload.<site>/video/embed/<id>/ as the same id on HDFilmCehennemi's Close host, else null.
-     * closeload answered a plain fetch with 404 and its page never produced a stream in WebView; both sites embed
-     * the same ids (Fjord: A6HYLfcXm6a6 on each). shortcut: relies on that shared backend (Nov 2026); an id HDF
-     * does not know just skips the Close source, the film's Rapid source still plays.
-     */
-    static String mirror(String url) {
-        if (url == null || !isClose(url, CLOSELOAD)) return null;
-        return "https://" + HDF + URI.create(url).getPath();
-    }
-
-    /** An https Close embed whose host is {@code host}, or starts with it when it ends in a dot. */
+    /** An https Close embed on the requested host. */
     static boolean isClose(String url, String host) {
         try {
             URI uri = URI.create(url);
@@ -121,7 +107,7 @@ public final class HdfPlayer {
             String path = uri.getPath();
             if (!"https".equals(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getPort() != -1
                     || name == null || path == null || !path.startsWith(EMBED)) return false;
-            return host.endsWith(".") ? name.startsWith(host) && name.length() > host.length() : name.equals(host);
+            return name.equals(host);
         } catch (IllegalArgumentException | NullPointerException notUrl) {
             return false;
         }
@@ -209,7 +195,7 @@ public final class HdfPlayer {
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(15000);
         connection.setRequestProperty("User-Agent", agent);
-        connection.setRequestProperty("Referer", HDF_SITE);
+        connection.setRequestProperty("Referer", isClose(url, CLOSELOAD) ? "https://filmmakinesi.to/" : HDF_SITE);
         // Without a browser-like Accept header the player answers 404.
         connection.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
         connection.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");

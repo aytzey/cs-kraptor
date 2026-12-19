@@ -93,6 +93,10 @@ Close) played with advancing position and active audio output; extraction took 1
 
 ## FilmMakinesi, 2026-11-25
 
+Historical results. For versions 81 and later, follow the
+[native provider build](../catalog-repair/README.md). Keep FilmMakinesi
+on its own hosts and verify it with all other plugins removed.
+
 A second TV showed HDFilmCehennemi working and FilmMakinesi not opening. Three causes, all fixed in
 FilmMakinesi 78 / HDFilmCehennemi 110:
 

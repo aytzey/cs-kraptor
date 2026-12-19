@@ -17,8 +17,8 @@ import org.mozilla.javascript.Scriptable;
 public final class HdfilmConfig {
     public static String origin(android.content.Context context) {
         String origin = context.getSharedPreferences("DomainListesi", 0)
-            .getString("HDFilmCehennemi", "https://www.hdfilmcehennemi.ws");
-        return origin != null && origin.startsWith("https://") ? origin : "https://www.hdfilmcehennemi.ws";
+            .getString("HDFilmCehennemi", "https://www.hdfilmcehennemi.nl");
+        return origin != null && origin.startsWith("https://") ? origin : "https://www.hdfilmcehennemi.nl";
     }
 
     // shortcut: array and string-split player forms; extend from a captured page if the format changes.

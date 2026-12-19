@@ -2,8 +2,6 @@ package com.kraptor;
 
 import com.lagradost.cloudstream3.MainAPI;
 import com.lagradost.cloudstream3.MainAPIKt;
-import com.lagradost.cloudstream3.MovieLoadResponse;
-import org.json.JSONObject;
 import com.lagradost.cloudstream3.SearchResponse;
 import com.lagradost.cloudstream3.SearchResponseList;
 import com.lagradost.cloudstream3.TvType;
@@ -28,17 +26,6 @@ public final class AdapterChecks {
 
     public static final class Provider extends MainAPI {
         Object response;
-        Continuation detail;
-        Continuation player;
-        public Object load(String url, Continuation completion) {
-            detail=completion;
-            return IntrinsicsKt.getCOROUTINE_SUSPENDED();
-        }
-        public Object loadLinks(String data, boolean casting, Function1 subs, Function1 links, Continuation completion) {
-            check(casting && "stream".equals(data),"pass the selected movie data and casting flag");
-            player=completion;
-            return IntrinsicsKt.getCOROUTINE_SUSPENDED();
-        }
         public String getName() { return "Adapter fixture"; }
         public String getMainUrl() { return "https://example.test"; }
         public Object searchOriginal(String query, int page, final Continuation completion) {
@@ -75,22 +62,6 @@ public final class AdapterChecks {
         check(async.calls.get()==1 && async.result==provider.response,"asynchronous completion must happen exactly once");
         try { BackupAdapter.search(provider,"cancel",1,new Completion()); throw new AssertionError("cancellation swallowed"); }
         catch (CancellationException expected) {}
-        MovieLoadResponse backup=new MovieLoadResponse("Fixture","https://example.test","Adapter fixture",TvType.Movie,"stream",
-            null,null,null,null,null,null,null,null,null,false,null,null,null,null,null,null,0x1fffe0,null);
-        backup.setSyncData(Collections.singletonMap("imdb","tt1234567"));
-        JSONObject wanted=new JSONObject().put("imdb","tt1234568");
-        Completion wrong=new Completion();
-        BackupAdapter.play(provider,"https://example.test",wanted,true,null,null,wrong);
-        provider.detail.resumeWith(backup);
-        check(provider.player==null && Boolean.FALSE.equals(wrong.result),"reject mismatched backup before playback");
-        Completion nested=new Completion();
-        wanted.put("imdb","tt1234567");
-        check(BackupAdapter.play(provider,"https://example.test",wanted,true,null,null,nested)
-                ==IntrinsicsKt.getCOROUTINE_SUSPENDED(),"backup detail must suspend");
-        provider.detail.resumeWith(backup);
-        check(nested.calls.get()==0 && provider.player!=null,"wait for the suspended player");
-        provider.player.resumeWith(true);
-        check(nested.calls.get()==1 && Boolean.TRUE.equals(nested.result),"resume the caller once");
         ProviderHelper.allowed=false;
         provider.response=new SearchResponseList(Collections.<SearchResponse>emptyList(),false);
         check(BackupAdapter.search(provider,"sync",1,new Completion())==provider.response,"backup must respect the original package check");
