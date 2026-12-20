@@ -88,7 +88,7 @@
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/BelgeselX.cs3",
     "status": 1,
-    "version": 42,
+    "version": 43,
     "name": "BelgeselX",
     "internalName": "BelgeselX",
     "authors": [
@@ -96,7 +96,7 @@
       "ByAyzen"
     ],
     "description": "En yeni belgeseller, türkçe altyazılı yada dublaj olarak 1080p kalitesinde HD belgesel izle.",
-    "fileSize": 50652,
+    "fileSize": 50423,
     "repositoryUrl": "https://github.com/aytzey/cs-kraptor",
     "language": "tr",
     "tvTypes": [
@@ -104,7 +104,7 @@
     ],
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=belgeselx.com",
     "apiVersion": 1,
-    "fileHash": "sha256-f31d5dbf90db245e560edf6888e8f188d75485a5e83fc2d356bc1a2effbc2adb"
+    "fileHash": "sha256-250c92712a05840e5aa20f3f90cab3b4155aa7417c6572e0be7696b547f50c20"
   },
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/CizgiMax.cs3",

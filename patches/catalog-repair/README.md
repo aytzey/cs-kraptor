@@ -100,3 +100,21 @@ movie screen. Check Back and retry with the D-pad. On FilmMakinesi, open
 the first movie immediately after verification. The first rejected home
 request used to consume the last slot needed to start the player.
 Keep HTTP 429 separate from verification and respect the site's limits.
+
+### BelgeselX 43
+
+Run `python3 patches/catalog-repair/belgesel.py /tmp/belgesel /path/to/jars`.
+The build checks episode parsing and quality labels before packaging.
+
+Episode cards pass `href|onclickId` to `loadLinks`. The href may already contain
+the same ID in `?bolum=`. Keeping every digit also includes numbers in the
+title. Check the first episode of `inside-9-11` (12658) and the first episode
+of `hazen-audel-and-daglari-kabile-yasami` (17877). On the latter, check
+the site's 1080p relay and confirm the playback position advances.
+The relay can redirect to `3.bp.blogspot.com`. Passing the site Referer
+to the final media request returned HTTP 403. Without it a range request
+returned HTTP 206 and MP4 data. Keep the page headers on site requests.
+
+CloudStream 4.9.1 on the Android 15 emulator played episodes 17877
+(1920×1080), 12658 (640×478) and 2034 (1280×720) with only BelgeselX
+installed. A successful episode listing alone missed the v42 failure.
