@@ -101,6 +101,23 @@ the first movie immediately after verification. The first rejected home
 request used to consume the last slot needed to start the player.
 Keep HTTP 429 separate from verification and respect the site's limits.
 
+### FilmMakinesi 85
+
+Run `python3 patches/catalog-repair/film_panel.py /tmp/film-panel /path/to/jars`.
+Only the FilmMakinesi package changes. The visible home or detail panel
+opens the site's own page inline. Once posters appear, CloudStream retries
+the original view. The one-minute guard prevents repeated refreshes.
+The site can still ask the viewer to interact. Keep the remote usable
+for changing providers while the page is open.
+
+Test with only FilmMakinesi installed in CloudStream 4.9.1 TV layout.
+On Android 11 with WebView 160, v84 waited for the verification button.
+With a fresh browser profile, v85 loaded Son Filmler without a click.
+Mouse played at 1792×1080 and advanced from 26 to 35 seconds. Force-stop
+and reopen the app to check that the catalog returns. Repeat from a fresh
+profile with no home provider and open `/film/mouse-2026/` directly.
+Playback resumed and advanced from 40 to 47 seconds.
+
 ### BelgeselX 43
 
 Run `python3 patches/catalog-repair/belgesel.py /tmp/belgesel /path/to/jars`.

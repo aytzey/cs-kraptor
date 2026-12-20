@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -13,6 +14,7 @@ import android.webkit.CookieManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -69,7 +71,7 @@ public final class FilmHome implements Interceptor {
         final boolean film = SITE.equals(site);
         if (!film && !site.matches("https://(?:www\\.)?hdfilmcehennemi\\.[a-z]{2,}/")) return null;
         final String name = film ? "FilmMakinesi" : "HDFilmCehennemi";
-        final String message = name + " doğrulama istiyor.";
+        final String message = film ? "FilmMakinesi açılıyor…" : name + " doğrulama istiyor.";
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override public void run() {
                 Activity activity = CommonActivity.INSTANCE.getActivity();
@@ -93,23 +95,103 @@ public final class FilmHome implements Interceptor {
         View label = panel.findViewById(activity.getResources().getIdentifier("result_error_text", "id", activity.getPackageName()));
         if (!(label instanceof TextView)) return;
         final TextView text = (TextView) label;
-        final Button button = new Button(activity);
-        button.setTag(message);
-        button.setText(name + " • Doğrula");
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { open(activity, button, reload, site, name); }
-        });
+        final View control;
+        if (SITE.equals(site)) {
+            control = new SitePanel(activity, reload);
+        } else {
+            final Button button = new Button(activity);
+            button.setText(name + " • Doğrula");
+            button.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) { open(activity, button, reload, site, name); }
+            });
+            control = button;
+        }
+        control.setTag(message);
         // CloudStream reuses this error panel when the user switches providers.
         TextWatcher watcher = new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                button.setVisibility(s.toString().contains(message) ? View.VISIBLE : View.GONE);
+                control.setVisibility(s.toString().contains(message) ? View.VISIBLE : View.GONE);
             }
             public void afterTextChanged(Editable s) { }
         };
         watcher.onTextChanged(text.getText(), 0, 0, 0);
         text.addTextChangedListener(watcher);
-        ((LinearLayout) panel).addView(button, 0);
+        ((LinearLayout) panel).addView(control, 0);
+    }
+
+    // CloudStream also loads details for previews. Only a visible provider panel may navigate.
+    private static final class SitePanel extends FrameLayout implements Runnable {
+        private final View reload;
+        private WebView page;
+        private long lastReload = -1;
+
+        SitePanel(Activity activity, View reload) {
+            super(activity);
+            this.reload = reload;
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            post(this);
+        }
+
+        private void sync() {
+            if (isAttachedToWindow()) {
+                removeCallbacks(this);
+                post(this);
+            }
+        }
+
+        @Override protected void onVisibilityChanged(View changed, int visibility) {
+            super.onVisibilityChanged(changed, visibility);
+            sync();
+        }
+
+        @Override protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            sync();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            removeCallbacks(this);
+            closePage();
+            super.onDetachedFromWindow();
+        }
+
+        private void closePage() {
+            if (page == null) return;
+            WebView old = page;
+            page = null;
+            old.stopLoading();
+            removeView(old);
+            old.destroy();
+        }
+
+        @Override public void run() {
+            if (!isShown() || getWindowVisibility() != VISIBLE) {
+                closePage();
+                return;
+            }
+            if (page != null || (lastReload >= 0 && SystemClock.elapsedRealtime() - lastReload < 60_000L)) return;
+            try {
+                page = new WebView(getContext());
+            } catch (RuntimeException unavailable) {
+                Toast.makeText(getContext(), "Android WebView açılamadı.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            int height = getResources().getDisplayMetrics().heightPixels / 2;
+            addView(page, LayoutParams.MATCH_PARENT, height);
+            final WebView current = page;
+            navigate(current, SITE, new Runnable() {
+                @Override public void run() {
+                    if (current != page || !isShown() || getWindowVisibility() != VISIBLE) return;
+                    lastReload = SystemClock.elapsedRealtime();
+                    closePage();
+                    reload.performClick();
+                }
+            });
+        }
     }
 
     private static void open(Activity activity, final Button button, final View reload, final String site, String name) {
@@ -120,8 +202,6 @@ public final class FilmHome implements Interceptor {
             Toast.makeText(activity, "Android WebView açılamadı.", Toast.LENGTH_LONG).show();
             return;
         }
-        page.getSettings().setJavaScriptEnabled(true);
-        page.getSettings().setDomStorageEnabled(true);
         final AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(name)
             .setView(page).setNegativeButton("Kapat", null).create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -131,25 +211,36 @@ public final class FilmHome implements Interceptor {
                 page.destroy();
             }
         });
+        dialog.show();
+        page.requestFocus();
+        navigate(page, site, new Runnable() {
+            @Override public void run() {
+                if (!dialog.isShowing()) return;
+                dialog.dismiss();
+                if (button.isShown()) reload.performClick();
+            }
+        });
+    }
+
+    private static void navigate(WebView page, final String site, final Runnable onCatalog) {
+        page.getSettings().setJavaScriptEnabled(true);
+        page.getSettings().setDomStorageEnabled(true);
         page.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !url.startsWith(site);
             }
-            @Override public void onPageFinished(WebView view, String url) {
-                if (!dialog.isShowing() || !url.startsWith(site)) return;
+            @Override public void onPageFinished(final WebView view, String url) {
+                if (!view.isShown() || !url.startsWith(site)) return;
                 view.evaluateJavascript("!!document.querySelector('div.item-relative, a.poster')",
                     new android.webkit.ValueCallback<String>() {
                         @Override public void onReceiveValue(String result) {
-                            if (!"true".equals(result) || !dialog.isShowing()) return;
+                            if (!"true".equals(result) || !view.isShown()) return;
                             CookieManager.getInstance().flush();
-                            dialog.dismiss();
-                            if (button.isShown()) reload.performClick();
+                            onCatalog.run();
                         }
                     });
             }
         });
-        dialog.show();
-        page.requestFocus();
         // Use the same navigation as FilmPlayer for the site's own pages.
         page.loadUrl(site, Collections.singletonMap("X-Requested-With", ""));
     }
