@@ -101,9 +101,25 @@ the first movie immediately after verification. The first rejected home
 request used to consume the last slot needed to start the player.
 Keep HTTP 429 separate from verification and respect the site's limits.
 
-### FilmMakinesi 85
+### FilmMakinesi 86
 
 Run `python3 patches/catalog-repair/film_panel.py /tmp/film-panel /path/to/jars`.
+Version 86 checks for posters as soon as the page becomes visible.
+If they are missing when loading finishes, it checks the same document
+up to five more times at one-second intervals. A new navigation invalidates
+pending checks. Test with delayed posters and with the panel closed while
+waiting. Neither case should issue another browser navigation.
+
+On the Android 11 emulator with WebView 160 and CloudStream 4.9.1,
+Son Filmler loaded twice with fresh browser profiles and once after
+restarting the app. A direct Mouse link opened in another fresh profile.
+All four runs completed without pressing a verification button.
+Playback resumed at 1792×1080 and advanced from 17 to 26 seconds.
+An auxiliary media request returned HTTP 403 during playback.
+
+### FilmMakinesi 85
+
+For the original panel build, use the same command at commit `e851275`.
 Only the FilmMakinesi package changes. The visible home or detail panel
 opens the site's own page inline. Once posters appear, CloudStream retries
 the original view. The one-minute guard prevents repeated refreshes.

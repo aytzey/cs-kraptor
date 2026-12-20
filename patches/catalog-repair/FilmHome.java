@@ -226,15 +226,40 @@ public final class FilmHome implements Interceptor {
         page.getSettings().setJavaScriptEnabled(true);
         page.getSettings().setDomStorageEnabled(true);
         page.setWebViewClient(new WebViewClient() {
+            private int generation;
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !url.startsWith(site);
             }
-            @Override public void onPageFinished(final WebView view, String url) {
-                if (!view.isShown() || !url.startsWith(site)) return;
+
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                generation++;
+            }
+
+            @Override public void onPageCommitVisible(WebView view, String url) {
+                if (SITE.equals(site) && url.startsWith(site)) check(view, ++generation, 0);
+            }
+
+            @Override public void onPageFinished(WebView view, String url) {
+                if (url.startsWith(site)) check(view, ++generation, SITE.equals(site) ? 5 : 0);
+            }
+
+            // Posters can render before slow images finish or after a script populates the page.
+            private void check(final WebView view, final int ticket, final int remaining) {
+                if (ticket != generation || !view.isShown() || view.getWindowVisibility() != View.VISIBLE) return;
+                String url = view.getUrl();
+                if (url == null || !url.startsWith(site)) return;
                 view.evaluateJavascript("!!document.querySelector('div.item-relative, a.poster')",
                     new android.webkit.ValueCallback<String>() {
                         @Override public void onReceiveValue(String result) {
-                            if (!"true".equals(result) || !view.isShown()) return;
+                            if (ticket != generation || !view.isShown()) return;
+                            if (!"true".equals(result)) {
+                                if (remaining > 0) view.postDelayed(new Runnable() {
+                                    @Override public void run() { check(view, ticket, remaining - 1); }
+                                }, 1000L);
+                                return;
+                            }
+                            generation++;
                             CookieManager.getInstance().flush();
                             onCatalog.run();
                         }
