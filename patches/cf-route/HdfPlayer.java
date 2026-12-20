@@ -44,7 +44,8 @@ import org.json.JSONObject;
 public final class HdfPlayer {
     private static final String TAG = "KraptorHdf";
     private static final String HDF = "hdfilmcehennemi.mobi";
-    private static final String HDF_SITE = "https://www.hdfilmcehennemi.ws/";
+    private static final String DEFAULT_SITE = "https://www.hdfilmcehennemi.is";
+    private static volatile String site = DEFAULT_SITE;
     private static final String CLOSELOAD = "closeload.filmmakinesi.to";
     private static final String EMBED = "/video/embed/";
     private static final long TIMEOUT_MS = 25_000L;
@@ -53,6 +54,24 @@ public final class HdfPlayer {
         + "JSON.stringify({u:String(window.knAdres),t:window.knT||[]}):null;})()";
 
     private HdfPlayer() { }
+
+    /** The provider, the redirect and both players must use the same catalog origin. */
+    public static String configure(String value) {
+        String origin = value == null ? "" : value.replaceFirst("/$", "");
+        if (!origin.matches("https://(?:www\\.)?hdfilmcehennemi\\.[a-z]{2,}")
+                || origin.endsWith(".nl") || origin.endsWith(".ws")) origin = DEFAULT_SITE;
+        site = origin;
+        return origin;
+    }
+
+    public static String origin() { return site; }
+    public static String referer() { return site + "/"; }
+
+    /** Continue Watching can still contain a link saved before a domain move. */
+    public static String currentUrl(String url) {
+        if (url == null || url.startsWith(referer())) return url;
+        return url.replaceFirst("^https://(?:www\\.)?hdfilmcehennemi\\.(?:ws|nl|is)/", referer());
+    }
 
     /** Same signature as ExtractorApiKt.loadExtractor, which the plugins' loadLinks called here. */
     public static Object load(String url, String referer, Function1 subtitles, Function1 callback, Continuation completion) {
@@ -195,7 +214,7 @@ public final class HdfPlayer {
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(15000);
         connection.setRequestProperty("User-Agent", agent);
-        connection.setRequestProperty("Referer", isClose(url, CLOSELOAD) ? "https://filmmakinesi.to/" : HDF_SITE);
+        connection.setRequestProperty("Referer", isClose(url, CLOSELOAD) ? "https://filmmakinesi.to/" : referer());
         // Without a browser-like Accept header the player answers 404.
         connection.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
         connection.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");

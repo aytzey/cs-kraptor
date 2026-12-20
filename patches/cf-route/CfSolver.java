@@ -71,14 +71,19 @@ public final class CfSolver {
 
     static final class Lane {
         private final ArrayDeque<Long> starts = new ArrayDeque<>();
+        private long nextStart;
         int waitingUsers;
+
+        // A verification page is not a catalog page. Keep the one-second spacing even on rejection.
+        void challenged(long start) { starts.remove(start); }
 
         long reserve(long now, boolean user) {
             while (!starts.isEmpty() && starts.getFirst() <= now - 60_000L) starts.removeFirst();
             if (!user && waitingUsers > 0) return 100L;
             if (starts.size() >= 10) return starts.getFirst() + 60_000L - now;
-            if (!starts.isEmpty() && now < starts.getLast() + 1_000L) return starts.getLast() + 1_000L - now;
+            if (now < nextStart) return nextStart - now;
             starts.addLast(now);
+            nextStart = now + 1_000L;
             return 0;
         }
     }
@@ -93,6 +98,14 @@ public final class CfSolver {
     }
 
     static void pace(String host, boolean user) throws IOException {
+        reservePage(host, user);
+    }
+
+    static void challenged(String host, long start) {
+        synchronized (LANES) { LANES.get(host).challenged(start); }
+    }
+
+    static long reservePage(String host, boolean user) throws IOException {
         Lane lane;
         synchronized (LANES) {
             lane = LANES.get(host);
@@ -103,8 +116,9 @@ public final class CfSolver {
             while (true) {
                 long wait;
                 synchronized (LANES) {
-                    wait = lane.reserve(SystemClock.elapsedRealtime(), user);
-                    if (wait == 0) return;
+                    long now = SystemClock.elapsedRealtime();
+                    wait = lane.reserve(now, user);
+                    if (wait == 0) return now;
                 }
                 Thread.sleep(wait);
             }
@@ -200,7 +214,7 @@ public final class CfSolver {
             String body = response.peekBody(65536).string();
             // Cloudflare injects challenge-platform into ordinary pages too, so only the interstitial counts.
             return body.contains("Just a moment") || body.contains("cf_chl_opt");
-        } catch (IOException ignored) {
+        } catch (IOException | IllegalStateException ignored) {
             return false;
         }
     }

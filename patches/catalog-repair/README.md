@@ -85,3 +85,18 @@ No WebView should open by itself. Press the button again and check that
 Son Filmler loads once the site shows its catalog. Open the first film and
 check that playback advances. Repeat after a restart with a valid session.
 Recheck the home error panel and reload button IDs after CloudStream UI updates.
+
+### HDFilmCehennemi 113 and FilmMakinesi 84
+
+Run `python3 patches/catalog-repair/site_refresh.py /tmp/sites /path/to/jars`.
+The HDFilmCehennemi provider, Close and RapidRame must agree on the
+catalog domain. Check saved movie URLs from .nl and .ws after a move.
+The native first row uses `/load/page/1/home/` with the provider headers
+and returns JSON containing HTML. A plain browser navigation returns 404.
+
+Install both plugins together. With no site session, open a movie from
+search or history and verify that a challenge produces a button on the
+movie screen. Check Back and retry with the D-pad. On FilmMakinesi, open
+the first movie immediately after verification. The first rejected home
+request used to consume the last slot needed to start the player.
+Keep HTTP 429 separate from verification and respect the site's limits.
