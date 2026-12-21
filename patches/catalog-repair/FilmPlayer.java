@@ -9,6 +9,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import com.lagradost.cloudstream3.CommonActivity;
 import com.lagradost.cloudstream3.MainActivityKt;
@@ -31,6 +32,7 @@ import org.jsoup.nodes.Element;
 /** FilmMakinesi fills the player after navigation. A saved copy of the detail HTML stays empty. */
 public final class FilmPlayer extends WebViewClient {
     private static final String SITE = "https://filmmakinesi.to/";
+    static final String EPISODE = "https://filmmakinesi\\.to/dizi/[^/?#]+/sezon-[0-9]+/bolum-[0-9]+/?(?:[?#].*)?";
     private static final String CLOSE = "https://closeload.filmmakinesi.to/";
     private static final String RAPID = "https://rapid.filmmakinesi.to/";
     private static final String READ =
@@ -92,10 +94,24 @@ public final class FilmPlayer extends WebViewClient {
     }
 
     public static Document render(final String url, Document doc) {
-        if (url == null || !url.startsWith(SITE + "film/") || Looper.myLooper() == Looper.getMainLooper()
-                || doc.selectFirst(".after-player iframe[data-src='']") == null) return doc;
+        if (url == null) return doc;
+        boolean episode = url.matches(EPISODE);
+        if (!episode && !url.startsWith(SITE + "film/")) return doc;
         final Activity activity = CommonActivity.INSTANCE.getActivity();
-        if (activity == null || activity.isFinishing()) return doc;
+        // A removed episode can still contain a trailer iframe.
+        if (episode && doc.selectFirst(".player-section .telif-info") != null) {
+            if (activity != null && !activity.isFinishing()) {
+                activity.runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        Toast.makeText(activity, "FilmMakinesi bu bölümü telif nedeniyle kaldırmış.",
+                            Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+            return Jsoup.parse("", url);
+        }
+        if (activity == null || activity.isFinishing() || Looper.myLooper() == Looper.getMainLooper()
+                || doc.selectFirst(".after-player iframe[data-src='']") == null) return doc;
         final Page page = new Page();
         try {
             CfSolver.pace("filmmakinesi.to", true);

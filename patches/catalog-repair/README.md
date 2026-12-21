@@ -101,6 +101,23 @@ the first movie immediately after verification. The first rejected home
 request used to consume the last slot needed to start the player.
 Keep HTTP 429 separate from verification and respect the site's limits.
 
+### FilmMakinesi 87
+
+Run `python3 patches/catalog-repair/film_episodes.py /tmp/film-episodes /path/to/jars`.
+The build checks the episode URL pattern and patches both episode selectors.
+Only count `.ep-kutu` cards. The layout classes also matched an extra 948th
+episode in Ada ve Maestro season 1.
+
+Test an uncached episode. A cached movie skips the request that used to clear
+the selected URL before the player could load the page. Version 86 returned
+No Links Found for Ada ve Maestro S1E1. Check S1E1 and S4E6 for playback
+progress. For Tulsa King S1E1 the site shows a removal notice and leaves a
+trailer iframe. Show the notice and skip the trailer.
+
+On Android 11 with CloudStream 4.9.1 in TV mode, both episodes resumed
+and advanced, at 960×480 and 852×480. Mouse also played. An auxiliary
+SingleSampleMediaPeriod request returned HTTP 403 during playback.
+
 ### FilmMakinesi 86
 
 Run `python3 patches/catalog-repair/film_panel.py /tmp/film-panel /path/to/jars`.
