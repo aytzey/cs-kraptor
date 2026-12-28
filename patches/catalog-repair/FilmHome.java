@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
@@ -16,6 +17,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.lagradost.cloudstream3.CommonActivity;
+import com.lagradost.cloudstream3.MainAPI;
+import com.lagradost.cloudstream3.MainPageRequest;
 import java.io.IOException;
 import java.util.Collections;
 import okhttp3.Interceptor;
@@ -42,8 +45,21 @@ public final class FilmHome implements Interceptor {
         String host = request.url().host();
         long start = CfSolver.reservePage(host, priority);
         Response response = SESSION.intercept(chain);
+        // An overloaded site answers a page with a plain 503 and usually serves it on the next request.
+        if (response.code() == 503 && !CfSolver.isChallenge(response)) {
+            response.close();
+            Log.d("KraptorCf", "busy " + request.url().encodedPath() + ", asking once more");
+            start = CfSolver.reservePage(host, priority);
+            response = SESSION.intercept(chain);
+            Log.d("KraptorCf", "second answer " + response.code());
+        }
         if (!priority && CfSolver.isChallenge(response)) CfSolver.challenged(host, start);
         return response;
+    }
+
+    /** CloudStream drops the whole home when one section throws. Only the first section may do that. */
+    public static boolean optional(MainAPI api, MainPageRequest request) {
+        return !api.getMainPage().get(0).getName().equals(request.getName());
     }
 
     public static String error(Response response, String fallback) {

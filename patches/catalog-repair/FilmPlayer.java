@@ -73,6 +73,16 @@ public final class FilmPlayer extends WebViewClient {
         }
     }
 
+    // The live page is a separate request, so an overloaded site can refuse it even after the first one worked.
+    @Override public void onReceivedHttpError(final WebView view, WebResourceRequest resource, WebResourceResponse error) {
+        final String url = resource.getUrl().toString();
+        if (!resource.isForMainFrame() || error.getStatusCode() != 503 || !url.startsWith(SITE)) return;
+        Log.d("KraptorCf", "busy player page, loading it again");
+        view.postDelayed(new Runnable() {
+            @Override public void run() { view.loadUrl(url, Collections.singletonMap("X-Requested-With", "")); }
+        }, 1000L);
+    }
+
     private static final class Page implements Runnable, ValueCallback<String> {
         final Handler main = new Handler(Looper.getMainLooper());
         final CountDownLatch done = new CountDownLatch(1);
@@ -134,7 +144,10 @@ public final class FilmPlayer extends WebViewClient {
                     }
                 }
             });
-            if (!page.done.await(10, TimeUnit.SECONDS) || page.links == null) return doc;
+            if (!page.done.await(40, TimeUnit.SECONDS) || page.links == null) {
+                Log.d("KraptorCf", "no player links on " + url);
+                return doc;
+            }
             JSONArray links = new JSONArray(page.links);
             Document players = Jsoup.parse("", url);
             Element parts = players.body().appendElement("div").addClass("video-parts");

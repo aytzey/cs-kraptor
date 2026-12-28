@@ -132,6 +132,27 @@ The first Play after an app start took 13 s without a new challenge, against
 47 s and a verification button on 113. Screenshots of the player are black on
 this box; check frame times with `dumpsys SurfaceFlinger --latency`.
 
+### FilmMakinesi 88
+
+Run `python3 patches/catalog-repair/film_slow.py /tmp/film-slow /path/to/jars`.
+On December 29 the site took 15 to 18 s per page and answered some with a
+plain 503, which is not a Cloudflare challenge. Version 87 failed in two ways:
+
+* CloudStream drops the whole home when one section throws. One 503 on the
+  third section hid two loaded ones behind "Siteye ulaşılamıyor". Now only
+  the first section can fail the home, and the sections load together,
+  started one second apart by `CfSolver`.
+* `FilmPlayer` gave the live page 10 s to fill the player, then reported
+  "Bağlantı bulunamadı". It now waits up to 40 s and still returns as soon
+  as the links appear.
+
+A page refused with a plain 503 is requested once more, and the player page
+is loaded again. Look for `busy` under the `KraptorCf` log tag.
+
+Z1Mini, full catalog, site still slow: without the retry 7 of 9 titles
+played, with it 10 of 10 (8 busy answers). Home took 50 to 69 s after an app
+start and playback began 19 to 34 s after Play. Test while the site is slow.
+
 ### FilmMakinesi 87
 
 Run `python3 patches/catalog-repair/film_episodes.py /tmp/film-episodes /path/to/jars`.
