@@ -20,12 +20,12 @@
 |DiziLife:https://dizi92.life
 |DiziMom:https://www.dizidad.com
 |DiziPal:https://dizipal2170.com
-|DiziPalOrijinal:https://dizipal1613.com
+|DiziPalOrijinal:https://dizipal1614.com
 |DiziPod:https://dizipod.com
 |Dizilla:https://dizilla.so
 |DiziYo:https://www.diziyo.so:443
 |DiziYou:https://www.diziyou.love
-|DMax:https://www.dmax.com.tr
+|DMax:https://www.wbd.com
 |FilmEkseni:https://filmekseni.pro
 |FilmHane:https://www.filmhane.shop
 |FilmMakinesi:https://filmmakinesi.to
@@ -54,7 +54,7 @@
 |Sinezy:https://sinezy.si
 |StarTv:https://www.startv.com.tr
 |Teve2:https://www.tv2.com.tr
-|TLC:https://www.tlctv.com.tr
+|TLC:https://www.wbd.com
 |TrAnimeIzle:https://www.tranimeizle.live
 |TrDiziIzle:https://www.trdiziizle.tv
 |Trt1:https://www.trt1.com.tr
