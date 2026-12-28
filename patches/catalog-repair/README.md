@@ -101,6 +101,37 @@ the first movie immediately after verification. The first rejected home
 request used to consume the last slot needed to start the player.
 Keep HTTP 429 separate from verification and respect the site's limits.
 
+### HDFilmCehennemi 114
+
+Run `python3 patches/catalog-repair/hdf_auto.py /tmp/hdf-auto /path/to/jars`.
+Version 113 passed every emulator check and still failed on the TV, because
+the emulator only had one or two plugins installed. Test movie players with
+the full catalog installed.
+
+* KraptorPlus also registers an extractor for the HDFilmCehennemi host. It is
+  an older copy without the challenge solver. Plugins load in parallel and
+  `loadExtractor` takes the last registration, so the winner changes on every
+  app start. When KraptorPlus won, RapidRame waited 23 to 36 seconds and the
+  clearance expired before the next source. `HdfPlayer` now calls the plugin's
+  own RapidRame extractor. In logcat, compare the order of the two
+  `Adding HDFilmCehennemi (https://www.` ExtractorApi lines.
+* CloudStream's `CloudflareKiller` constructor calls `removeAllCookies`.
+  `loadLinks` created one on the first Play after each app start, which threw
+  away the clearance the detail page had just earned, and FilmMakinesi's. It
+  now uses `CfSolver.INTERCEPTOR`. Nine other plugins still create one.
+* A challenged detail page now opens the inline panel from FilmMakinesi 85 in
+  place of a button. A successful solve no longer blocks the next one for a
+  minute, and a failed one blocks for one minute, not ten.
+* The site renumbers its category pages. 13 home rows answered 404. Current
+  names are in the `/tur/` and `/category/` links of the home page; the
+  `/load/page/1/` paths use `genres/` and `categories/` with the same names.
+
+Z1Mini, CloudStream 4.9.1, full catalog, KraptorPlus registered last: the
+detail page opened without a key press and RapidRame resolved in one second.
+The first Play after an app start took 13 s without a new challenge, against
+47 s and a verification button on 113. Screenshots of the player are black on
+this box; check frame times with `dumpsys SurfaceFlinger --latency`.
+
 ### FilmMakinesi 87
 
 Run `python3 patches/catalog-repair/film_episodes.py /tmp/film-episodes /path/to/jars`.

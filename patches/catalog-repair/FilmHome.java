@@ -1,19 +1,15 @@
 package com.kraptor;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -71,12 +67,12 @@ public final class FilmHome implements Interceptor {
         final boolean film = SITE.equals(site);
         if (!film && !site.matches("https://(?:www\\.)?hdfilmcehennemi\\.[a-z]{2,}/")) return null;
         final String name = film ? "FilmMakinesi" : "HDFilmCehennemi";
-        final String message = film ? "FilmMakinesi açılıyor…" : name + " doğrulama istiyor.";
+        final String message = name + " açılıyor…";
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override public void run() {
                 Activity activity = CommonActivity.INSTANCE.getActivity();
                 if (activity != null && !activity.isFinishing() && !activity.isDestroyed())
-                    attach(activity, detail, site, name, message);
+                    attach(activity, detail, site, message);
             }
         });
         return message;
@@ -86,8 +82,7 @@ public final class FilmHome implements Interceptor {
         return activity.findViewById(activity.getResources().getIdentifier(name, "id", activity.getPackageName()));
     }
 
-    private static void attach(final Activity activity, boolean detail, final String site,
-                               final String name, final String message) {
+    private static void attach(final Activity activity, boolean detail, String site, final String message) {
         final View reload = find(activity, detail ? "result_reload_connectionerror" : "home_preview_reload_provider");
         if (reload == null) return;
         View panel = detail ? (View) reload.getParent() : find(activity, "home_loading_error");
@@ -95,17 +90,7 @@ public final class FilmHome implements Interceptor {
         View label = panel.findViewById(activity.getResources().getIdentifier("result_error_text", "id", activity.getPackageName()));
         if (!(label instanceof TextView)) return;
         final TextView text = (TextView) label;
-        final View control;
-        if (SITE.equals(site)) {
-            control = new SitePanel(activity, reload);
-        } else {
-            final Button button = new Button(activity);
-            button.setText(name + " • Doğrula");
-            button.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View view) { open(activity, button, reload, site, name); }
-            });
-            control = button;
-        }
+        final View control = new SitePanel(activity, reload, site);
         control.setTag(message);
         // CloudStream reuses this error panel when the user switches providers.
         TextWatcher watcher = new TextWatcher() {
@@ -123,12 +108,14 @@ public final class FilmHome implements Interceptor {
     // CloudStream also loads details for previews. Only a visible provider panel may navigate.
     private static final class SitePanel extends FrameLayout implements Runnable {
         private final View reload;
+        private final String site;
         private WebView page;
         private long lastReload = -1;
 
-        SitePanel(Activity activity, View reload) {
+        SitePanel(Activity activity, View reload, String site) {
             super(activity);
             this.reload = reload;
+            this.site = site;
         }
 
         @Override protected void onAttachedToWindow() {
@@ -183,7 +170,7 @@ public final class FilmHome implements Interceptor {
             int height = getResources().getDisplayMetrics().heightPixels / 2;
             addView(page, LayoutParams.MATCH_PARENT, height);
             final WebView current = page;
-            navigate(current, SITE, new Runnable() {
+            navigate(current, site, new Runnable() {
                 @Override public void run() {
                     if (current != page || !isShown() || getWindowVisibility() != VISIBLE) return;
                     lastReload = SystemClock.elapsedRealtime();
@@ -192,34 +179,6 @@ public final class FilmHome implements Interceptor {
                 }
             });
         }
-    }
-
-    private static void open(Activity activity, final Button button, final View reload, final String site, String name) {
-        final WebView page;
-        try {
-            page = new WebView(activity);
-        } catch (RuntimeException unavailable) {
-            Toast.makeText(activity, "Android WebView açılamadı.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        final AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(name)
-            .setView(page).setNegativeButton("Kapat", null).create();
-        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override public void onDismiss(DialogInterface ignored) {
-                page.stopLoading();
-                if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
-                page.destroy();
-            }
-        });
-        dialog.show();
-        page.requestFocus();
-        navigate(page, site, new Runnable() {
-            @Override public void run() {
-                if (!dialog.isShowing()) return;
-                dialog.dismiss();
-                if (button.isShown()) reload.performClick();
-            }
-        });
     }
 
     private static void navigate(WebView page, final String site, final Runnable onCatalog) {
@@ -237,11 +196,11 @@ public final class FilmHome implements Interceptor {
             }
 
             @Override public void onPageCommitVisible(WebView view, String url) {
-                if (SITE.equals(site) && url.startsWith(site)) check(view, ++generation, 0);
+                if (url.startsWith(site)) check(view, ++generation, 0);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
-                if (url.startsWith(site)) check(view, ++generation, SITE.equals(site) ? 5 : 0);
+                if (url.startsWith(site)) check(view, ++generation, 5);
             }
 
             // Posters can render before slow images finish or after a script populates the page.

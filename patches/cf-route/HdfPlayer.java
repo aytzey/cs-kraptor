@@ -99,8 +99,15 @@ public final class HdfPlayer {
         } catch (Throwable error) {
             Log.w(TAG, "player failed: " + error);
         }
+        // KraptorPlus registers an older extractor for this host, and plugin load order decides which one
+        // loadExtractor picks. That copy cannot pass the challenge and waits 35 s.
+        Activity activity = CommonActivity.INSTANCE.getActivity();
+        if (isSite(embed) && activity != null)
+            return new HdFilmCehennemiRapid(activity).getUrl(embed, referer, subtitles, callback, completion);
         return ExtractorApiKt.loadExtractor(embed, referer, subtitles, callback, completion);
     }
+
+    static boolean isSite(String url) { return url != null && url.startsWith(referer()); }
 
     static boolean isCloseRedirect(String url, String referer) {
         return url != null && referer != null && url.startsWith(referer + "__hdc/c/")

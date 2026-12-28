@@ -143,10 +143,11 @@ def solver_smali(work):
     run("javac", "--release", "8", "-nowarn", "-cp", f"{ANDROID}:{OKHTTP}", "-d", str(classes),
         str(HERE / "CfSolver.java"), str(HERE / "WebViewKernel.java"), str(HERE / "HdfPlayer.java"), *map(str, (HERE / "stubs").rglob("*.java")))
     stubs = work / "stubs.jar"
-    run("jar", "cf", str(stubs), "-C", str(classes), "com/lagradost", "-C", str(classes), "kotlin")
+    run("jar", "cf", str(stubs), "-C", str(classes), "com/lagradost", "-C", str(classes), "kotlin",
+        "-C", str(classes), "com/kraptor/HdFilmCehennemiRapid.class")
     run("java", "-cp", str(D8), "com.android.tools.r8.D8", "--release", "--min-api", "23",
         "--lib", str(ANDROID), "--classpath", str(OKHTTP), "--classpath", str(stubs),
-        "--output", str(work), *map(str, sorted((classes / "com/kraptor").glob("*.class"))))
+        "--output", str(work), *map(str, sorted(c for c in (classes / "com/kraptor").glob("*.class") if c.stem != "HdFilmCehennemiRapid")))
     # Compile checks after D8 so they never enter either plugin.
     classpath = f"{classes}:{ANDROID}:{OKHTTP}"
     run("javac", "--release", "8", "-cp", classpath, "-d", str(classes), str(HERE / "HdfPlayerChecks.java"))

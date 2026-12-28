@@ -470,14 +470,14 @@
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/HDFilmCehennemi.cs3",
     "status": 1,
-    "version": 113,
+    "version": 114,
     "name": "HDFilmCehennemi",
     "internalName": "HDFilmCehennemi",
     "authors": [
       "kraptor"
     ],
     "description": "HDFilmCehennemi - Türkiye'nin en hızlı hd film izleme sitesi. Tek ve gerçek HDFilmCehennemi sitesi.",
-    "fileSize": 106033,
+    "fileSize": 106950,
     "repositoryUrl": "https://github.com/aytzey/cs-kraptor",
     "language": "tr",
     "tvTypes": [
@@ -486,7 +486,7 @@
     ],
     "iconUrl": "https://www.google.com/s2/favicons?sz=128&domain=http://hdfilmcehennemi.ws",
     "apiVersion": 1,
-    "fileHash": "sha256-7f143c35a3d125cab2423ec1fabcf4a7cf0367829f3ab54695cc4fc3fb9e295b"
+    "fileHash": "sha256-e45f7de78bf9a96967b2df3cace7687b840be3b0ac709d8890d963b92d3bb76a"
   },
   {
     "url": "https://raw.githubusercontent.com/aytzey/cs-kraptor/builds/HDFilmDelisi.cs3",

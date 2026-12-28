@@ -33,6 +33,10 @@ public final class HdfPlayerChecks {
         assert HdfPlayer.currentUrl(live + "/title/").equals(moved + "title/");
         assert HdfPlayer.referer().equals(moved);
         assert HdfPlayer.configure(null).equals(live);
+        assert HdfPlayer.isSite(live + "/__hdc/r/abc/");
+        assert !HdfPlayer.isSite(live + ".evil.test/__hdc/r/abc/");
+        assert !HdfPlayer.isSite(player);
+        assert !HdfPlayer.isSite(null);
         assert HdfPlayer.isCloseRedirect(site + "__hdc/c/abc/", site);
         assert !HdfPlayer.isCloseRedirect(site + "__hdc/r/abc/", site);
         assert !HdfPlayer.isCloseRedirect("https://other.invalid/__hdc/c/abc/", site);

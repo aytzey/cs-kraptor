@@ -45,10 +45,9 @@ public final class CfSolver {
     private static final Map<String, Object> LOCKS = new HashMap<>();
     /** User-Agent of the WebView that earned each host's clearance; Cloudflare binds the cookie to it. */
     private static final Map<String, String> AGENTS = new ConcurrentHashMap<>();
-    /** Earliest time each host may open a WebView again: one minute after a solve, ten after a failure. */
+    /** Earliest time each host may open a WebView again after one that did not help. */
     private static final Map<String, Long> NEXT_ATTEMPT = new ConcurrentHashMap<>();
     private static final long RETRY_AFTER_MS = 60_000L;
-    private static final long RETRY_AFTER_FAILURE_MS = 600_000L;
     /** Outdated WebViews (e.g. 101 on Android 10 boxes) reload the interstitial forever; stop after this many. */
     private static final int MAX_CHALLENGE_PAGES = 3;
 
@@ -153,12 +152,13 @@ public final class CfSolver {
             Long next = NEXT_ATTEMPT.get(host);
             if (next != null && SystemClock.elapsedRealtime() < next) return chain.proceed(withClearance(request, host));
             if (solve(request.url().toString(), host)) {
-                NEXT_ATTEMPT.put(host, SystemClock.elapsedRealtime() + RETRY_AFTER_MS);
                 Response solved = chain.proceed(withClearance(request, host));
+                // Any plugin that creates a CloudflareKiller wipes every WebView cookie, so allow a new solve at once.
+                if (isChallenge(solved)) NEXT_ATTEMPT.put(host, SystemClock.elapsedRealtime() + RETRY_AFTER_MS);
                 Log.d(TAG, "after solve " + host + " " + solved.code());
                 return solved;
             }
-            NEXT_ATTEMPT.put(host, SystemClock.elapsedRealtime() + RETRY_AFTER_FAILURE_MS);
+            NEXT_ATTEMPT.put(host, SystemClock.elapsedRealtime() + RETRY_AFTER_MS);
             return chain.proceed(request);
         }
     }
