@@ -25,7 +25,7 @@
 |Dizilla:https://dizilla.so
 |DiziYo:https://www.diziyo.so:443
 |DiziYou:https://www.diziyou.love
-|DMax:https://www.wbd.com
+|DMax:https://www.skydance.com
 |FilmEkseni:https://filmekseni.pro
 |FilmHane:https://www.filmhane.shop
 |FilmMakinesi:https://filmmakinesi.to
@@ -54,7 +54,7 @@
 |Sinezy:https://sinezy.si
 |StarTv:https://www.startv.com.tr
 |Teve2:https://www.tv2.com.tr
-|TLC:https://www.wbd.com
+|TLC:https://www.skydance.com
 |TrAnimeIzle:https://www.tranimeizle.live
 |TrDiziIzle:https://www.trdiziizle.tv
 |Trt1:https://www.trt1.com.tr
