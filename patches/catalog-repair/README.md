@@ -132,6 +132,20 @@ The first Play after an app start took 13 s without a new challenge, against
 47 s and a verification button on 113. Screenshots of the player are black on
 this box; check frame times with `dumpsys SurfaceFlinger --latency`.
 
+### FilmMakinesi 89
+
+Run `python3 patches/catalog-repair/film_panel.py /tmp/film-panel /path/to/jars`.
+The verification panel looked for posters five times and then stopped. When
+the overloaded site answered that page with a plain 503, version 88 stayed on
+"503 Service Unavailable" until the viewer pressed reload. The panel now opens
+the site again five seconds after a 503 or a failed load. Delayed posters
+still never cause a second navigation.
+
+A box that already holds a clearance rarely opens this panel, so test on a
+fresh profile. On an Android 11 emulator with the full catalog and two forced
+503 answers, 88 never left the page and 89 showed the home after 26 s.
+Without forced errors a wiped profile took 20 s and the first film played.
+
 ### FilmMakinesi 88
 
 Run `python3 patches/catalog-repair/film_slow.py /tmp/film-slow /path/to/jars`.
@@ -172,7 +186,7 @@ SingleSampleMediaPeriod request returned HTTP 403 during playback.
 
 ### FilmMakinesi 86
 
-Run `python3 patches/catalog-repair/film_panel.py /tmp/film-panel /path/to/jars`.
+Run the version 89 command at commit `41a9baa`.
 Version 86 checks for posters as soon as the page becomes visible.
 If they are missing when loading finishes, it checks the same document
 up to five more times at one-second intervals. A new navigation invalidates

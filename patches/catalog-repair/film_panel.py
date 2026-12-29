@@ -1,11 +1,11 @@
-"""Rebuild only FilmMakinesi's home and detail panel from version 85."""
+"""Rebuild only FilmMakinesi's home and detail panel from version 88."""
 from pathlib import Path
 import runpy
 import sys
 
 from build import HERE, build, compile_helper
 
-BASE = "e851275c85584b8752dd3faa05cd35c84dee0647"
+BASE = "7aacca7e26b191c4a22536c0c074e90e6b313cba"
 
 
 def update(smali):
@@ -25,9 +25,9 @@ def update(smali):
     browser = "".join(f.read_text() for f in package.glob("FilmHome*.smali"))
     assert "onPageCommitVisible(" in browser and "onPageFinished(" in browser
     assert "->postDelayed(" in browser and "->getUrl()" in browser
-    # Recheck rendered posters locally without navigating again.
+    # Recheck rendered posters locally. Only a busy or failed page may navigate again, through open().
     assert browser.count("->loadUrl(") == 1 and "->reload()" not in browser
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).resolve(), BASE, [("FilmMakinesi", 85, update)])
+    build(Path(sys.argv[1]).resolve(), BASE, [("FilmMakinesi", 88, update)])

@@ -9,6 +9,9 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -21,6 +24,7 @@ import com.lagradost.cloudstream3.MainAPI;
 import com.lagradost.cloudstream3.MainPageRequest;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.Map;
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -202,6 +206,18 @@ public final class FilmHome implements Interceptor {
         page.getSettings().setDomStorageEnabled(true);
         page.setWebViewClient(new WebViewClient() {
             private int generation;
+            private boolean busy;
+
+            // An overloaded site answers with a plain 503 page or not at all. Posters never appear on either.
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest asked, WebResourceResponse error) {
+                Map<String, String> headers = error.getResponseHeaders();
+                if (asked.isForMainFrame() && error.getStatusCode() == 503
+                        && (headers == null || !headers.containsKey("cf-mitigated"))) busy = true;
+            }
+
+            @Override public void onReceivedError(WebView view, WebResourceRequest asked, WebResourceError error) {
+                if (asked.isForMainFrame()) busy = true;
+            }
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !url.startsWith(site);
@@ -232,6 +248,14 @@ public final class FilmHome implements Interceptor {
                                 if (remaining > 0) view.postDelayed(new Runnable() {
                                     @Override public void run() { check(view, ticket, remaining - 1); }
                                 }, 1000L);
+                                else if (busy) view.postDelayed(new Runnable() {
+                                    @Override public void run() {
+                                        if (ticket != generation || !view.isShown()) return;
+                                        busy = false;
+                                        Log.d("KraptorCf", "busy verification page, loading it again");
+                                        open(view, site);
+                                    }
+                                }, 5000L);
                                 return;
                             }
                             generation++;
@@ -241,7 +265,11 @@ public final class FilmHome implements Interceptor {
                     });
             }
         });
-        // Use the same navigation as FilmPlayer for the site's own pages.
+        open(page, site);
+    }
+
+    // Use the same navigation as FilmPlayer for the site's own pages.
+    private static void open(WebView page, String site) {
         page.loadUrl(site, Collections.singletonMap("X-Requested-With", ""));
     }
 }
